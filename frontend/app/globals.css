@@ -1,0 +1,48 @@
+:root {
+  --bg: #f3f0e8;
+  --bg-accent: #e7efe8;
+  --ink: #1c2a22;
+  --ink-muted: #5a6b60;
+  --brand: #0f5c4c;
+  --brand-deep: #0a3f35;
+  --panel: #fffcf6;
+  --border: #d5ddd6;
+  --danger: #9b2c2c;
+  --danger-bg: #fdecec;
+  --user-bubble: #0f5c4c;
+  --assistant-bubble: #eef3ef;
+  --shadow: 0 18px 50px rgba(28, 42, 34, 0.08);
+  --radius: 16px;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  color: var(--ink);
+  font-family: var(--font-body);
+  background:
+    radial-gradient(ellipse 80% 50% at 10% -10%, #d9ebe3 0%, transparent 55%),
+    radial-gradient(ellipse 70% 45% at 100% 0%, #f0e2c8 0%, transparent 50%),
+    linear-gradient(180deg, var(--bg) 0%, #ebe6db 100%);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: var(--brand);
+}
