@@ -4,6 +4,13 @@ type SourceListProps = {
   sources: Source[];
 };
 
+/**
+ * Citations for one assistant reply.
+ *
+ * The numbering matches the bracketed markers in the answer text: the backend
+ * drops passages the model did not cite and renumbers what remains, so [n] here
+ * always indexes this list.
+ */
 export function SourceList({ sources }: SourceListProps) {
   if (sources.length === 0) {
     return null;
@@ -13,33 +20,52 @@ export function SourceList({ sources }: SourceListProps) {
     <section
       aria-label="Sources"
       style={{
-        marginTop: "1rem",
-        padding: "0.9rem 1rem",
-        borderRadius: 12,
-        border: "1px dashed var(--border)",
-        background: "rgba(255,252,246,0.7)",
+        marginTop: "0.85rem",
+        paddingTop: "0.75rem",
+        borderTop: "1px dashed var(--border)",
       }}
     >
-      <h2
+      <h3
         style={{
           margin: "0 0 0.5rem",
-          fontSize: "0.85rem",
-          letterSpacing: "0.05em",
+          fontSize: "0.72rem",
+          letterSpacing: "0.06em",
           textTransform: "uppercase",
           color: "var(--ink-muted)",
           fontWeight: 600,
         }}
       >
         Sources
-      </h2>
-      <ul style={{ margin: 0, paddingLeft: "1.15rem" }}>
+      </h3>
+      <ol
+        style={{
+          margin: 0,
+          paddingLeft: "1.2rem",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.5rem",
+        }}
+      >
         {sources.map((source) => (
-          <li key={source.id} style={{ marginBottom: "0.25rem" }}>
+          <li key={source.id} style={{ fontSize: "0.88rem", lineHeight: 1.45 }}>
             <span style={{ fontWeight: 600 }}>{source.title}</span>
-            <span style={{ color: "var(--ink-muted)" }}> ({source.id})</span>
+            {source.heading && source.heading !== source.title ? (
+              <span style={{ color: "var(--ink-muted)" }}> — {source.heading}</span>
+            ) : null}
+            {source.snippet ? (
+              <p
+                style={{
+                  margin: "0.25rem 0 0",
+                  color: "var(--ink-muted)",
+                  fontSize: "0.84rem",
+                }}
+              >
+                {source.snippet}
+              </p>
+            ) : null}
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   );
 }

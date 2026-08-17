@@ -1,0 +1,541 @@
+<title>Chat Request Pipeline</title>
+
+<style>
+  :root {
+    --bg: #f3f0e8;
+    --bg-tint: #e7efe8;
+    --panel: #fffcf6;
+    --ink: #1c2a22;
+    --ink-muted: #5a6b60;
+    --ink-faint: #8b9a91;
+    --brand: #0f5c4c;
+    --brand-deep: #0a3f35;
+    --border: #d5ddd6;
+    --border-strong: #b9c6bd;
+    --danger: #9b2c2c;
+    --danger-bg: #fdecec;
+    --shadow: 0 18px 50px rgba(28, 42, 34, 0.08);
+
+    --font-display: "Iowan Old Style", "Hoefler Text", Georgia, serif;
+    --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101815;
+      --bg-tint: #16211c;
+      --panel: #18231e;
+      --ink: #e4ece7;
+      --ink-muted: #9aaba1;
+      --ink-faint: #6d7d74;
+      --brand: #5cc0a5;
+      --brand-deep: #8ad9c2;
+      --border: #2b3a33;
+      --border-strong: #3d4f46;
+      --danger: #e79191;
+      --danger-bg: #2c1b1b;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #101815;
+    --bg-tint: #16211c;
+    --panel: #18231e;
+    --ink: #e4ece7;
+    --ink-muted: #9aaba1;
+    --ink-faint: #6d7d74;
+    --brand: #5cc0a5;
+    --brand-deep: #8ad9c2;
+    --border: #2b3a33;
+    --border-strong: #3d4f46;
+    --danger: #e79191;
+    --danger-bg: #2c1b1b;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 3rem 1.25rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--brand);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    line-height: 1.12;
+    text-wrap: balance;
+    margin: 0.4rem 0 0.6rem;
+    color: var(--brand-deep);
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    margin: 0 0 0.9rem;
+    color: var(--brand-deep);
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--ink-muted);
+    font-size: 1.05rem;
+  }
+
+  figure {
+    margin: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 1.5rem 1.25rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .scroller { overflow-x: auto; }
+
+  figure svg {
+    display: block;
+    width: 100%;
+    min-width: 40rem;
+    height: auto;
+  }
+
+  figcaption {
+    color: var(--ink-muted);
+    font-size: 0.9rem;
+    max-width: 62ch;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.93rem;
+  }
+
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+
+  td:first-child {
+    font-variant-numeric: tabular-nums;
+    color: var(--brand);
+    font-weight: 600;
+    width: 2.5rem;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--bg-tint);
+    border-radius: 5px;
+    padding: 0.1em 0.35em;
+    color: var(--ink);
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 1.4rem 1.5rem;
+  }
+
+  .note {
+    border-left: 3px solid var(--danger);
+    background: var(--danger-bg);
+    border-radius: 0 10px 10px 0;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.93rem;
+  }
+
+  .note strong { color: var(--danger); }
+
+  .note p { margin: 0 0 0.5rem; }
+  .note p:last-child { margin: 0; }
+
+  .contract {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+    margin-top: 0.4rem;
+  }
+
+  .contract div {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    background: var(--bg-tint);
+  }
+
+  .contract h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+  }
+
+  .contract pre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--ink);
+  }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">TRA Tax Resolution Assistant</p>
+    <h1>Chat Request Pipeline</h1>
+    <p class="lede">
+      One request from the browser to a grounded, cited answer — seven server-side
+      stages, a chunked Markdown knowledge base, and a relevance gate that refuses
+      off-topic questions before any tokens are spent.
+    </p>
+  </header>
+
+  <figure>
+    <div class="scroller">
+      <svg viewBox="0 0 880 812" role="img"
+           aria-label="A single chat request flows from the Next.js UI into the FastAPI backend, through validation, history load, chunk retrieval, a relevance gate, prompt building, the LLM call, and citation mapping, before returning an answer with sources. Off-topic questions short-circuit at the relevance gate and never reach the LLM.">
+        <defs>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="arw-refuse" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#9b2c2c"/>
+          </marker>
+        </defs>
+
+        <g fill="none" stroke="currentColor" stroke-width="1.5"
+           font-family="ui-sans-serif, system-ui, sans-serif">
+
+          <!-- ================= client ================= -->
+          <rect x="280" y="18" width="300" height="52" rx="10"
+                fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="430" y="41" text-anchor="middle" font-size="13.5" font-weight="600"
+                fill="var(--ink)" stroke="none">Next.js Chat UI</text>
+          <text x="430" y="58" text-anchor="middle" font-size="11"
+                fill="var(--ink-muted)" stroke="none">components/Chat.tsx · lib/api.ts</text>
+
+          <line x1="430" y1="70" x2="430" y2="126" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+          <text x="442" y="94" font-size="11" fill="var(--ink-muted)" stroke="none">POST /api/chat</text>
+          <text x="442" y="108" font-size="10.5" font-family="ui-monospace, monospace"
+                fill="var(--ink-faint)" stroke="none">{ session_id, message }</text>
+
+          <!-- ================= backend boundary ================= -->
+          <rect x="34" y="132" width="812" height="574" rx="14"
+                fill="none" stroke="var(--border-strong)" stroke-dasharray="5 5"/>
+          <text x="50" y="152" font-size="11" letter-spacing="1.4"
+                fill="var(--ink-faint)" stroke="none">FASTAPI BACKEND</text>
+
+          <!-- stage 1 -->
+          <rect x="280" y="166" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--border-strong)"/>
+          <circle cx="303" cy="191" r="10" fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="303" y="195" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">1</text>
+          <text x="322" y="187" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">Validate &amp; sanitize</text>
+          <text x="322" y="203" font-size="10.5" fill="var(--ink-muted)" stroke="none">Pydantic · trim · length cap · strip control chars</text>
+
+          <line x1="430" y1="216" x2="430" y2="240" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+
+          <!-- stage 2 -->
+          <rect x="280" y="242" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--border-strong)"/>
+          <circle cx="303" cy="267" r="10" fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="303" y="271" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">2</text>
+          <text x="322" y="263" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">Load conversation</text>
+          <text x="322" y="279" font-size="10.5" fill="var(--ink-muted)" stroke="none">last 6 turns, older turns dropped</text>
+
+          <!-- conversation store -->
+          <rect x="56" y="242" width="184" height="50" rx="10"
+                fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="148" y="263" text-anchor="middle" font-size="12.5" font-weight="600"
+                fill="var(--ink)" stroke="none">Conversation store</text>
+          <text x="148" y="279" text-anchor="middle" font-size="10.5"
+                fill="var(--ink-muted)" stroke="none">in-process dict + TTL</text>
+
+          <line x1="240" y1="260" x2="278" y2="260" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+          <text x="259" y="252" text-anchor="middle" font-size="10"
+                fill="var(--ink-muted)" stroke="none">read</text>
+
+          <polyline points="278,662 148,662 148,294" stroke="var(--ink-muted)"
+                    marker-end="url(#arw)" color="var(--ink-muted)" stroke-dasharray="4 4"/>
+          <text x="152" y="480" font-size="10" fill="var(--ink-muted)" stroke="none">append turn</text>
+
+          <line x1="430" y1="292" x2="430" y2="316" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+
+          <!-- stage 3 -->
+          <rect x="280" y="318" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--border-strong)"/>
+          <circle cx="303" cy="343" r="10" fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="303" y="347" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">3</text>
+          <text x="322" y="339" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">Retrieve top-k chunks</text>
+          <text x="322" y="355" font-size="10.5" fill="var(--ink-muted)" stroke="none">keyword scoring over heading-split chunks</text>
+
+          <!-- knowledge base -->
+          <rect x="620" y="306" width="200" height="74" rx="10"
+                fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="720" y="329" text-anchor="middle" font-size="12.5" font-weight="600"
+                fill="var(--ink)" stroke="none">Markdown KB</text>
+          <text x="720" y="345" text-anchor="middle" font-size="10.5"
+                fill="var(--ink-muted)" stroke="none">6 docs · front-matter</text>
+          <text x="720" y="364" text-anchor="middle" font-size="10.5"
+                fill="var(--ink-muted)" stroke="none">split on ## → chunks</text>
+
+          <line x1="618" y1="343" x2="582" y2="343" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+          <text x="600" y="335" text-anchor="middle" font-size="10"
+                fill="var(--ink-muted)" stroke="none">load</text>
+          <text x="600" y="368" text-anchor="middle" font-size="9.5"
+                fill="var(--ink-faint)" stroke="none">at startup</text>
+
+          <line x1="430" y1="368" x2="430" y2="392" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+
+          <!-- stage 4 : gate -->
+          <rect x="280" y="394" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--brand)" stroke-width="2"/>
+          <circle cx="303" cy="419" r="10" fill="var(--bg-tint)" stroke="var(--brand)"/>
+          <text x="303" y="423" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">4</text>
+          <text x="322" y="415" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">Scope gate</text>
+          <text x="322" y="431" font-size="10.5" fill="var(--ink-muted)" stroke="none">best score &lt; floor → out of scope</text>
+
+          <!-- refusal short-circuit -->
+          <polyline points="582,419 606,419 606,647 578,647"
+                    stroke="var(--danger)" marker-end="url(#arw-refuse)" stroke-dasharray="5 4"/>
+          <text x="616" y="500" font-size="10.5" fill="var(--danger)" stroke="none">no match →</text>
+          <text x="616" y="514" font-size="10.5" fill="var(--danger)" stroke="none">refuse + offer</text>
+          <text x="616" y="528" font-size="10.5" fill="var(--danger)" stroke="none">human rep</text>
+          <text x="616" y="548" font-size="10" fill="var(--danger)" stroke="none" font-style="italic">LLM never called</text>
+
+          <line x1="430" y1="444" x2="430" y2="468" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+          <text x="442" y="461" font-size="10" fill="var(--ink-muted)" stroke="none">in scope</text>
+
+          <!-- stage 5 -->
+          <rect x="280" y="470" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--border-strong)"/>
+          <circle cx="303" cy="495" r="10" fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="303" y="499" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">5</text>
+          <text x="322" y="491" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">Build grounded prompt</text>
+          <text x="322" y="507" font-size="10.5" fill="var(--ink-muted)" stroke="none">system rules + history + numbered chunks</text>
+
+          <line x1="430" y1="520" x2="430" y2="544" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+
+          <!-- stage 6 -->
+          <rect x="280" y="546" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--border-strong)"/>
+          <circle cx="303" cy="571" r="10" fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="303" y="575" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">6</text>
+          <text x="322" y="567" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">LLM call</text>
+          <text x="322" y="583" font-size="10.5" fill="var(--ink-muted)" stroke="none">httpx · timeout · retry once · mock fallback</text>
+
+          <line x1="430" y1="596" x2="430" y2="620" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+          <text x="442" y="613" font-size="10" fill="var(--ink-muted)" stroke="none">plain text</text>
+
+          <!-- stage 7 -->
+          <rect x="280" y="622" width="300" height="50" rx="10"
+                fill="var(--panel)" stroke="var(--border-strong)"/>
+          <circle cx="303" cy="647" r="10" fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="303" y="651" text-anchor="middle" font-size="11" font-weight="700"
+                fill="var(--brand)" stroke="none">7</text>
+          <text x="322" y="643" font-size="13" font-weight="600" fill="var(--ink)" stroke="none">Sanitize &amp; map citations</text>
+          <text x="322" y="659" font-size="10.5" fill="var(--ink-muted)" stroke="none">[n] → source · drop uncited · add disclaimer</text>
+
+          <!-- response -->
+          <line x1="430" y1="706" x2="430" y2="736" stroke="var(--ink-muted)"
+                marker-end="url(#arw)" color="var(--ink-muted)"/>
+
+          <rect x="280" y="738" width="300" height="52" rx="10"
+                fill="var(--bg-tint)" stroke="var(--border-strong)"/>
+          <text x="430" y="759" text-anchor="middle" font-size="12.5" font-weight="600"
+                fill="var(--ink)" stroke="none">200 OK</text>
+          <text x="430" y="777" text-anchor="middle" font-size="10.5"
+                font-family="ui-monospace, monospace"
+                fill="var(--ink-muted)" stroke="none">{ answer, sources[], session_id }</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>
+      Every request walks stages 1 → 7 in order. The only branch is the scope gate:
+      when no chunk clears the relevance floor, the request skips prompt building and
+      the LLM entirely (dashed red) and returns a refusal with an empty
+      <code>sources</code> array. Retrieval quality is therefore the cost control and
+      the safety control, not just the answer-quality control.
+    </figcaption>
+  </figure>
+
+  <section class="card">
+    <h2>What each block owns</h2>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Block</th>
+            <th>Responsibility</th>
+            <th>Lives in</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Validate &amp; sanitize</td>
+            <td>Reject empty/whitespace, cap message length, strip control characters and null bytes before anything downstream sees the text.</td>
+            <td><code>models/chat.py</code></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Conversation store</td>
+            <td>Keyed by <code>session_id</code>. Returns the last N turns; appends the completed exchange after stage 7. TTL eviction so it cannot grow unbounded.</td>
+            <td><code>services/history.py</code> <em>(new)</em></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Retriever</td>
+            <td>Splits each document on <code>##</code> headings into chunks, scores them against the latest user message, returns top-k with scores. No embeddings, no vector DB in v1.</td>
+            <td><code>services/retrieval.py</code></td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Scope gate</td>
+            <td>The cheap first guardrail. Below the relevance floor, the question is off-topic — refuse and point at a human representative without calling the model.</td>
+            <td><code>api/chat.py</code></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Prompt builder</td>
+            <td>Assembles the server-owned system prompt (answer only from context, cite with <code>[n]</code>, refuse tax-evasion asks, always disclaim) with history and numbered chunks.</td>
+            <td><code>services/prompt.py</code> <em>(new)</em></td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>LLM client</td>
+            <td>OpenAI-compatible call over <code>httpx</code> with timeout and a single retry. Mock client stays available for keyless local runs and deterministic tests.</td>
+            <td><code>services/llm.py</code></td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Citation mapper</td>
+            <td>Parses <code>[n]</code> markers, resolves them to chunk sources, and drops retrieved-but-uncited chunks so <code>sources</code> reflects what was actually used.</td>
+            <td><code>services/citations.py</code> <em>(new)</em></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>API contract</h2>
+    <p class="lede" style="font-size:0.95rem">
+      <code>session_id</code> is issued by the server on the first request and echoed
+      back by the client thereafter. The message payload stays a single string — the
+      server, not the browser, decides what history the model sees.
+    </p>
+    <div class="contract">
+      <div>
+        <h3>Request</h3>
+        <pre>POST /api/chat
+{
+  "session_id": "…" | null,
+  "message": "What is an
+              IRS payment plan?"
+}</pre>
+      </div>
+      <div>
+        <h3>Response</h3>
+        <pre>{
+  "session_id": "…",
+  "answer": "… [1] …",
+  "sources": [
+    { "id": "payment-plans",
+      "title": "IRS Payment Plans",
+      "heading": "Who qualifies" }
+  ]
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Known limits of this design</h2>
+    <div class="note">
+      <p><strong>The store is process-local.</strong> An in-process dict works for one
+      uvicorn worker. Run <code>--workers 2</code> and requests land on whichever
+      process the load balancer picks, so history is lost roughly half the time. Swapping
+      in Redis behind the same interface is the fix; keeping the store behind an
+      interface is why that swap stays cheap.</p>
+      <p><strong>Keyword retrieval misses paraphrase.</strong> "Can I settle for less
+      than I owe?" shares few terms with the Offer in Compromise document. Embeddings
+      are the upgrade path — the chunk boundaries drawn here are already the right unit
+      for it.</p>
+      <p><strong>The scope gate is a heuristic, not a classifier.</strong> A tax
+      question the KB simply doesn't cover looks identical to an off-topic one. Both
+      route to a human representative, which is the safe failure but not always the
+      right one.</p>
+    </div>
+  </section>
+
+</div>

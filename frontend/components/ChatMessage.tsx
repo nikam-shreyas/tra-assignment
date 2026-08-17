@@ -1,12 +1,19 @@
 import type { Source } from "@/lib/api";
+import { SourceList } from "@/components/SourceList";
 
 type ChatMessageProps = {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
+  grounded?: boolean;
 };
 
-export function ChatMessage({ role, content, sources = [] }: ChatMessageProps) {
+export function ChatMessage({
+  role,
+  content,
+  sources = [],
+  grounded = false,
+}: ChatMessageProps) {
   const isUser = role === "user";
 
   return (
@@ -40,29 +47,45 @@ export function ChatMessage({ role, content, sources = [] }: ChatMessageProps) {
         <p style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
           {content}
         </p>
-        {!isUser && sources.length > 0 ? (
-          <SourceListInline sources={sources} />
-        ) : null}
+
+        {!isUser ? <GroundingBadge grounded={grounded} /> : null}
+        {!isUser ? <SourceList sources={sources} /> : null}
       </div>
     </article>
   );
 }
 
-function SourceListInline({ sources }: { sources: Source[] }) {
-  // Local import avoided to keep message rendering self-contained for now.
-  // The shared SourceList component is used on the page for the latest reply.
+/**
+ * Says where the answer came from.
+ *
+ * Without this, an uncited answer drawn from the model's general knowledge looks
+ * identical to one quoted from a TRA document. Citations only exist for the
+ * knowledge base, so the absence of them is information the reader needs.
+ */
+function GroundingBadge({ grounded }: { grounded: boolean }) {
+  const label = grounded
+    ? "Sourced from TRA documents"
+    : "General information — not from TRA documents";
+
   return (
-    <ul
+    <p
       style={{
-        margin: "0.75rem 0 0",
-        paddingLeft: "1.1rem",
-        color: "var(--ink-muted)",
-        fontSize: "0.9rem",
+        margin: "0.65rem 0 0",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "0.4rem",
+        padding: "0.2rem 0.55rem",
+        borderRadius: 999,
+        fontSize: "0.74rem",
+        fontWeight: 600,
+        letterSpacing: "0.02em",
+        background: grounded ? "#e7efe8" : "#fbf1e3",
+        color: grounded ? "var(--brand-deep)" : "#8a5a17",
+        border: `1px solid ${grounded ? "#c6d8ca" : "#e8d3ae"}`,
       }}
     >
-      {sources.map((source) => (
-        <li key={source.id}>{source.title}</li>
-      ))}
-    </ul>
+      <span aria-hidden="true">{grounded ? "◆" : "◇"}</span>
+      {label}
+    </p>
   );
 }

@@ -47,5 +47,9 @@ yarn-error.log*
 # Docker
 docker-data/
 
+# Generated embedding vectors — rebuilt from the documents on demand, and
+# invalidated automatically when a document or the model changes.
+.cache/
+
 # Interviewer-only materials (do not share with candidates)
 docs/INTERVIEWER_NOTES.md

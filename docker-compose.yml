@@ -8,12 +8,21 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - LLM_PROVIDER=${LLM_PROVIDER:-mock}
-      - LLM_API_KEY=${LLM_API_KEY:-}
-      - LLM_MODEL=${LLM_MODEL:-}
+      # An embedding provider is required — the backend will not start without
+      # a key. OPENAI_API_KEY covers both generation and embeddings.
+      - OPENAI_API_KEY=${OPENAI_API_KEY:?set OPENAI_API_KEY in your shell or a .env file}
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
       - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
     volumes:
       - ./backend/app:/app/app
+      # Persist embedding vectors across container restarts so a rebuild does
+      # not re-embed (and re-bill for) an unchanged corpus.
+      - ./backend/.cache:/app/.cache
+    # Sessions and rate-limit counters are process-local; more than one worker
+    # breaks session affinity and multiplies the effective rate limit.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
 
   frontend:
     build:

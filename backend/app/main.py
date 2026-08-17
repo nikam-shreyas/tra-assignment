@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.chat import router as chat_router
+from app.api.session import router as session_router
 from app.config import get_settings
 
 settings = get_settings()
@@ -18,11 +19,14 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # No cookies are used — the session travels in explicit headers — so
+    # credentialed requests are not needed and are not permitted.
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Session-Id", "X-Session-Key"],
 )
 
+app.include_router(session_router)
 app.include_router(chat_router)
 
 
